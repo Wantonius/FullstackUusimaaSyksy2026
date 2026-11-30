@@ -22,7 +22,10 @@ interface Token {
 const useAction = ():{state:State,
 						add:(item:ShoppingItem) => void,
 						remove:(id:string) => void,
-						edit:(item:ShoppingItem) => void} => {
+						edit:(item:ShoppingItem) => void,
+						register:(user:User) => void,
+						login:(user:User) => void,
+						logout:() => void} => {
 
 	const [state,setState] = useState<State>({
 		list:[],
@@ -111,9 +114,11 @@ const useAction = ():{state:State,
 	useEffect(() => {
 		
 		const fetchData = async () => {
+			setLoading(true);
 			const response = await fetch(urlRequest.request);
+			setLoading(false);
 			if(!response) {
-				console.log("No response from the server");
+				clearState("Server did not respond. Logging you out.");
 				return;
 			}
 			if(response.ok) {
@@ -121,12 +126,15 @@ const useAction = ():{state:State,
 					case "getlist": {
 						const temp = await response.json();
 						if(!temp) {
-							console.log("Failed to parse shopping items");
+							SetError("Failed to parse shopping items. Try again later.");
 							return;
 						}
 						const list = temp as ShoppingItem[];
-						setState({
-							list:list
+						setState((state) => {
+							return {
+								...state,
+								list:list
+							}
 						})
 						return;
 					}
@@ -136,12 +144,78 @@ const useAction = ():{state:State,
 						getList();
 						return
 					}
+					case "register": {
+						setError("Register Success");
+						return;
+					}
+					case "login": {
+						const token = await response.json();
+						if(!token) {
+							setError("Failed to parse login information. Try again later.");
+							return;
+						}
+						const data = token as Token;
+						setState((state) => {
+							return {
+								...state,
+								isLogged:true,
+								token:data.token
+							}
+						})
+						getList(data.token);
+						return;
+					}
+					case "logout": {
+						clearState("");
+						return;
+					}
 					default: {
 						return;
 					}
 				}	
 			} else {
-				console.log("Server responded with a status "+response.status+" "+response.statusText);
+				if(response.status === 403) {
+					clearState("Your session has expired. Logging you out.");
+					return;
+				}
+				const errorMessage = " Server responded with a status "+response.status+" "+response.statusText;
+				switch(urlRequest.action) {
+					case "getlist":{
+						setError("Failed to fetch shopping information."+errorMessage);
+						return;
+					}
+					case "additem": {
+						setError("Failed to add new item."+errorMessage);
+						return;
+					}
+					case "removeitem": {
+						setError("Failed to remove item."+errorMessage);
+						return;
+					}
+					case "edititem": {
+						setError("Failed to edit item."+errorMessage);
+						return;
+					}
+					case "register": {
+						if(response.status === 409) {
+							setError("Username already in use");
+						} else {
+							setError("Register failed."+errorMessage);
+						} 
+						return;
+					}
+					case "login": {
+						setError("Login failed."+errorMessage);
+						return;
+					}
+					case "logout": {
+						clearState(errorMessage);
+						return;
+					}
+					default: {
+						return;
+					}
+				}
 			}
 		}
 		
@@ -149,9 +223,17 @@ const useAction = ():{state:State,
 		
 	},[urlRequest]);
 
-	const getList = () => {
+	const getList = (token?:string) => {
+		let tempToken = state.token;
+		if(token) {
+			tempToken = token;
+		}
 		setUrlRequest({
-			request:new Request("/api/shopping"),
+			request:new Request("/api/shopping",{
+				"headers":{
+					"token":tempToken
+				}
+			}),
 			action:"getlist"
 		})
 	}
@@ -161,7 +243,8 @@ const useAction = ():{state:State,
 			request:new Request("/api/shopping",{
 				method:"POST",
 				headers:{
-					"Content-Type":"application/json"
+					"Content-Type":"application/json",
+					"token":state.token				
 				},
 				body:JSON.stringify(item)
 			}),
@@ -172,7 +255,10 @@ const useAction = ():{state:State,
 	const remove = (id:string) => {
 		setUrlRequest({
 			request:new Request("/api/shopping/"+id,{
-				method:"DELETE"
+				method:"DELETE",
+				headers: {
+					"token":state.token
+				}
 			}),
 			action:"removeitem"
 		})
@@ -183,7 +269,8 @@ const useAction = ():{state:State,
 			request:new Request("/api/shopping/"+item._id,{
 				method:"PUT",
 				headers:{
-					"Content-Type":"application/json"
+					"Content-Type":"application/json",
+					"token":state.token
 				},
 				body:JSON.stringify(item)
 			}),
@@ -191,7 +278,46 @@ const useAction = ():{state:State,
 		})
 	}
 	
-	return {state,add,remove,edit}
+	const register = (user:User) => {
+		setUrlRequest({
+			request:new Request("/register",{
+				method:"POST",
+				headers:{
+					"Content-Type":"application/json"
+				},
+				body:JSON.stringify(user)
+			}),
+			action:"register"
+		})
+	}
+
+	const login = (user:User) => {
+		setUser(user.username);
+		setUrlRequest({
+			request:new Request("/login",{
+				method:"POST",
+				headers:{
+					"Content-Type":"application/json"
+				},
+				body:JSON.stringify(user)
+			}),
+			action:"login"
+		})
+	}	
+	
+	const logout = () => {
+		setUrlRequest({
+			request:new Request("/logout",{
+				method:"POST",
+				headers:{
+					"token":state.token
+				}
+			}),
+			action:"logout"
+		})
+	}
+	
+	return {state,add,remove,edit,register,login,logout}
 }
 
 export default useAction;
