@@ -3,11 +3,20 @@ import ShoppingItem from '../models/ShoppingItem';
 
 interface State {
 	list:ShoppingItem[];
+	isLogged:boolean;
+	loading:boolean;
+	token:string;
+	error:string;
+	user:string;
 }
 
 interface UrlRequest {
 	request:Request;
 	action:string;
+}
+
+interface Token {
+	token:string;
 }
 
 const useAction = ():{state:State,
@@ -16,7 +25,12 @@ const useAction = ():{state:State,
 						edit:(item:ShoppingItem) => void} => {
 
 	const [state,setState] = useState<State>({
-		list:[]
+		list:[],
+		isLogged:false,
+		loading:false,
+		token:"",
+		error:"",
+		user:""
 	})
 	
 	const [urlRequest,setUrlRequest] = useState<UrlRequest>({
@@ -24,8 +38,74 @@ const useAction = ():{state:State,
 		action:""
 	})
 	
+	//HELPER FUNCTIONS
+	
+	const saveToStorage = (state:State) => {
+		sessionStorage.setItem("state",JSON.stringify(state));
+	}
+	
+	const setLoading = (loading:boolean) => {
+		setState((state) => {
+			return {
+				...state,
+				error:"",
+				loading:loading
+			}
+		})
+	}
+	
+	const setError = (error:string) => {
+		setState((state) => {
+			const tempState:State = {
+				...state,
+				error:error
+			}
+			saveToStorage(tempState);
+			return tempState
+		})
+	}
+	
+	const setUser = (user:string) => {
+		setState((state) => {
+			const tempState:State = {
+				...state,
+				user:user
+			}
+			saveToStorage(tempState);
+			return tempState;
+		})
+	}
+	
+	const clearState = (error:string) => {
+		const tempState:State = {
+			list:[],
+			isLogged:false,
+			loading:false,
+			error:error,
+			token:"",
+			user:""
+		}
+		saveToStorage(tempState);
+		setState(tempState);
+	}
+	
 	useEffect(() => {
-		getList();
+		if(sessionStorage.getItem("state")) {
+			const state:State = JSON.parse(sessionStorage.getItem("state"));
+			setState(state);
+			if(state.isLogged) {
+				getList(state.token);
+			}
+		} else {
+			setState({
+				list:[],
+				isLogged:false,
+				loading:false,
+				token:"",
+				error:"",
+				user:""
+			})
+		}
 	},[]);
 	
 	useEffect(() => {

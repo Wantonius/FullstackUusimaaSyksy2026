@@ -132,6 +132,18 @@ app.post("/login",function(req,res) {
 	})
 })
 
+app.post("/logout",function(req,res) {
+	if(!req.headers.token) {
+		return res.status(404).json({"message":"Not found"})
+	}
+	sessionModel.deleteOne({"token":req.headers.token}).then(function() {
+		return res.status(200).json({"message":"Logged out"})
+	}).catch(function(err) {
+		console.log(err);
+		return res.status(500).json({"message":"Internal server error"});
+	})
+})
+
 app.use("/api",isUserLogged,shoppingRoute);
 
 app.listen(3000);
