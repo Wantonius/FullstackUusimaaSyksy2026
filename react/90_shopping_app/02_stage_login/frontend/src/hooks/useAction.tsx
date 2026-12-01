@@ -157,11 +157,13 @@ const useAction = ():{state:State,
 						}
 						const data = token as Token;
 						setState((state) => {
-							return {
+							const tempState = {
 								...state,
 								isLogged:true,
 								token:data.token
 							}
+							saveToStorage(tempState);
+							return tempState;
 						})
 						getList(data.token);
 						return;

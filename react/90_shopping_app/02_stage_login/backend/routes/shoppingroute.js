@@ -40,7 +40,7 @@ router.post("/shopping",function(req,res) {
 })
 
 router.delete("/shopping/:id",function(req,res) {
-	itemModel.deleteOne({"_id":req.params.id,"user":req.session.id}).then(function() {
+	itemModel.deleteOne({"_id":req.params.id,"user":req.session.user}).then(function() {
 		return res.status(200).json({"message":"Success"});
 	}).catch(function(err) {
 		console.log("Failed to delete item. Reason",err);
