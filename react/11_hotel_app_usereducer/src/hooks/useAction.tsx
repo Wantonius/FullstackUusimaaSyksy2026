@@ -12,7 +12,28 @@ interface State {
 }
 
 const hotelReducer = (state:State,action:Action):State => {
-	return state;
+	switch(action.type) {
+		case "ADD_HOTEL": {
+			const temp = action.payload as Hotel;
+			temp.id = state.id;
+			return {
+				list:state.list.concat(temp),
+				id:state.id+1
+			}
+		}
+		case "REMOVE_HOTEL": {
+			const temp_id = action.payload as number;
+			const tempList = state.list.filter(hotel => hotel.id !== temp_id);
+			return {
+				...state,
+				list:tempList
+			}
+		}
+		default: {
+			return state;
+		}
+	}
+
 }
 
 const initialState:State = {
@@ -24,7 +45,7 @@ const useAction = ():{list:Hotel[],
 						addHotel:(hotel:Hotel) => void,
 						removeHotel:(id:number) => void} => {
 		
-	const [state.dispatch] = useReducer(hotelReducer,initialState);
+	const [state,dispatch] = useReducer(hotelReducer,initialState);
 		
 	const addHotel = (hotel:Hotel) => {
 		dispatch({
@@ -42,3 +63,5 @@ const useAction = ():{list:Hotel[],
 
 	return {list:state.list,addHotel,removeHotel}
 }
+
+export default useAction;
