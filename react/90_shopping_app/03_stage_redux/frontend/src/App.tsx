@@ -1,28 +1,42 @@
-import useAction from './hooks/useAction';
 import Navbar from './components/Navbar';
 import ShoppingForm from './components/ShoppingForm';
 import ShoppingList from './components/ShoppingList';
 import {Route,Routes,Navigate} from 'react-router';
 import LoginPage from './components/LoginPage';
+import {useSelector} from 'react-redux';
+import type {AppState} from './types/states';
+
 function App() {
   
-	const {state,add,remove,edit,register,login,logout,setError} = useAction();
+	const stateSelector = (state:AppState) => {
+		let error = state.shopping.error;
+		if(state.login.error) {
+			error = state.login.error;
+		}
+		return {
+			error:error,
+			isLogged:state.login.isLogged,
+			loading:state.login.loading
+		}
+	}
+	
+	const {error,isLogged,loading} = useSelector(stateSelector);
   
 	let messageArea = <h4 style={{"height":"20px","textAlign":"center"}}></h4>
-	if(state.loading) {
+	if(loading) {
 		messageArea = <h4 style={{"height":"20px","textAlign":"center"}}>Loading...</h4>
 	}
-	if(state.error) {
-		messageArea = <h4 style={{"height":"20px","textAlign":"center"}}>{state.error}</h4>
+	if(error) {
+		messageArea = <h4 style={{"height":"20px","textAlign":"center"}}>{error}</h4>
 	}
-	if(state.isLogged) {
+	if(isLogged) {
 		return (
 			<>
-				<Navbar user={state.user} isLogged={state.isLogged} logout={logout}/>
+				<Navbar />
 				{messageArea}
 				<Routes>
-					<Route path="/" element={<ShoppingList list={state.list} remove={remove} edit={edit}/>}/>
-					<Route path="/form" element={<ShoppingForm add={add}/>}/>
+					<Route path="/" element={<ShoppingList />}/>
+					<Route path="/form" element={<ShoppingForm />}/>
 					<Route path="*" element={<Navigate to="/"/>}/>
 				</Routes>
 			</>
@@ -30,10 +44,10 @@ function App() {
 	} else {
 		return(
 			<>
-				<Navbar user={state.user} isLogged={state.isLogged} logout={logout}/>
+				<Navbar />
 				{messageArea}
 				<Routes>
-					<Route path="/" element={<LoginPage register={register} login={login} setError={setError}/>}/>
+					<Route path="/" element={<LoginPage />}/>
 					<Route path="*" element={<Navigate to="/"/>}/>
 				</Routes>
 			</>

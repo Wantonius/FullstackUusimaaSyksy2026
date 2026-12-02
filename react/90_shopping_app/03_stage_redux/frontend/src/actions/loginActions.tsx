@@ -2,7 +2,7 @@ import * as actionConstants from '../types/actionConstants';
 import User from '../models/User';
 import type {ThunkDispatch} from 'redux-thunk';
 import type {AppState,Action} from '../types/states';
-//import {getList} from './shoppingActions';
+import {getList} from './shoppingActions';
 
 interface Token {
 	token:string;
@@ -26,6 +26,7 @@ export const register = (user:User) => {
 
 export const login = (user:User) => {
 	return (dispatch:ThunkDispatch<AppState,any,Action>) => {
+		dispatch(setUser(user.username));
 		const request = new Request("/login",{
 			"method":"POST",
 			"headers":{
@@ -71,7 +72,7 @@ const handleLogin = async (request:Request,act:string,dispatch:ThunkDispatch<App
 					}
 					const data = temp as Token;
 					dispatch(loginSuccess(data.token));
-					//dispatch(getList(data.token));
+					dispatch(getList(data.token));
 					return;
 				}
 				case "logout": {
