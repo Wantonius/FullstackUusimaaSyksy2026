@@ -51,7 +51,7 @@ export const logout  = (token:string) => {
 
 const handleLogin = async (request:Request,act:string,dispatch:ThunkDispatch<AppState,any,Action>) => {
 		dispatch(loading());
-		const response await fetch(request);
+		const response = await fetch(request);
 		dispatch(stopLoading());
 		if(!response) {
 			dispatch(logoutFailed("Server never responded. Logging you out"));
@@ -90,7 +90,7 @@ const handleLogin = async (request:Request,act:string,dispatch:ThunkDispatch<App
 						dispatch(registerFaileD("Username already in use"));
 						return;
 					}
-					dispatch(registerFailed("Register failed."+errorMessage);
+					dispatch(registerFailed("Register failed."+errorMessage));
 					return;
 				}
 				case "login": {
@@ -110,7 +110,7 @@ const handleLogin = async (request:Request,act:string,dispatch:ThunkDispatch<App
 
 //ACTION CREATORS
 
-export onst loading = () => {
+export const loading = () => {
 	return {
 		type:actionConstants.LOADING
 	}
