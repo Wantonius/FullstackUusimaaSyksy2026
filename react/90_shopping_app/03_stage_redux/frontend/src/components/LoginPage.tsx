@@ -1,5 +1,9 @@
 import React,{useState} from 'react';
 import User from '../models/User';
+import {useDispatch} from 'react-redux';
+import type {ThunkDispatch} from 'redux-thunk';
+import {register,login,registerFailed} from '../actions/loginActions';
+import type {AppState,Action} from '../types/states';
 
 interface State {
 	username:string;
@@ -18,6 +22,8 @@ const LoginPage = (props:Props) => {
 		username:"",
 		password:""
 	})
+
+	const dispatch:ThunkDispatch<AppState,any,Action> = useDispatch();
 	
 	const onChange = (event:React.ChangeEvent<HTMLInputElement>) => {
 		setState((state) => {
@@ -31,21 +37,21 @@ const LoginPage = (props:Props) => {
 	const onRegister = (event:React.SyntheticEvent) => {
 		event.preventDefault();
 		if(state.username.length < 4 || state.password.length < 8) {
-			props.setError("Username must be atleast 4 and password 8 characters long");
+			dispatch(registerFailed("Username must be atleast 4 and password 8 characters long"));
 			return;
 		}
 		const user = new User(state.username,state.password);
-		props.register(user);
+		dispatch(register(user));
 	}
 	
 	 const onLogin = (event:React.SyntheticEvent) => {
 		event.preventDefault();
 		if(state.username.length < 4 || state.password.length < 8) {
-			props.setError("Username must be atleast 4 and password 8 characters long");
+			dispatch(registerFailed("Username must be atleast 4 and password 8 characters long"));
 			return;
 		}
 		const user = new User(state.username,state.password);
-		props.login(user);
+		dispatch(login(user));
 	}
 	return(
 		<div style={{"maxWidth":"40%","textAlign":"center","margin":"auto","backgroundColor":"lightblue"}}>

@@ -11,6 +11,103 @@ interface Token {
 //ASYNC  THUNKS
 
 
+export const register = (user:User) => {
+	return (dispatch:ThunkDispatch<AppState,any,Action>) => {
+		const request = new Request("/register",{
+			"method":"POST",
+			"headers":{
+				"Content-Type":"application/json",
+			},
+			"body":JSON.stringify(user)
+		})
+		handleLogin(request,"register",dispatch);
+	}
+}
+
+export const login = (user:User) => {
+	return (dispatch:ThunkDispatch<AppState,any,Action>) => {
+		const request = new Request("/login",{
+			"method":"POST",
+			"headers":{
+				"Content-Type":"application/json",
+			},
+			"body":JSON.stringify(user)
+		})
+		handleLogin(request,"login",dispatch);
+	}	
+}
+
+export const logout  = (token:string) => {
+	return (dispatch:ThunkDispatch<AppState,any,Action>) => {
+		const request = new Request("/logout",{
+			"method":"POST",
+			"headers":{
+				"token":token
+			}
+		})
+		handleLogin(request,"logout",dispatch);
+	}
+}
+
+const handleLogin = async (request:Request,act:string,dispatch:ThunkDispatch<AppState,any,Action>) => {
+		dispatch(loading());
+		const response await fetch(request);
+		dispatch(stopLoading());
+		if(!response) {
+			dispatch(logoutFailed("Server never responded. Logging you out"));
+			return;
+		}
+		if(response.ok) {
+			switch(act) {
+				case "register": {
+					dispatch(registerSuccess());
+					return;
+				}
+				case "login": {
+					const temp = await response.json();
+					if(!temp) {
+						dispatch(loginFailed("Failed to parse login information. Try again later."));
+						return;
+					}
+					const data = temp as Token;
+					dispatch(loginSuccess(data.token));
+					//dispatch(getList(data.token));
+					return;
+				}
+				case "logout": {
+					dispatch(logoutSuccess());
+					return;
+				}
+				default: {
+					return;
+				}
+			}
+		} else {
+			const errorMessage = " Server responded with a status "+response.status+" "+response.statusText;
+			switch(act) {
+				case "register": {
+					if(response.status === 409) {
+						dispatch(registerFaileD("Username already in use"));
+						return;
+					}
+					dispatch(registerFailed("Register failed."+errorMessage);
+					return;
+				}
+				case "login": {
+					dispatch(loginFailed("Login failed."+errorMessage));
+					return;
+				}
+				case "logout": {
+					dispatch(logoutFailed("Server responded with an error. Logging you out."));
+					return;
+				}
+				default:{
+					return;
+				}
+			}
+		}
+}
+
 //ACTION CREATORS
 
 export onst loading = () => {
